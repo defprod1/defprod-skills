@@ -4,6 +4,18 @@ All notable changes to `@defprod/skills` are documented here. The format roughly
 
 The **source of truth for release notes is the [GitHub Releases](https://github.com/defprod1/defprod-skills/releases) page** for this repository. Each entry below mirrors a GitHub Release; click the version heading to read the full body, including any breaking-change upgrade guidance.
 
+## [1.29.0] — 2026-12-06
+
+### Added
+
+- **Suite-aware onboarding.** `defprod-onboard-repo` proposes one suite per product line that has two or more products, and nothing is created until you confirm. `--suite <slug>` starts the grouping from an existing suite, and each product's suite is recorded in the onboarding document. `defprod-onboard-product` places the product in that suite and reads the suite and its sibling products for context.
+
+### Changed
+
+- **`defprod-change` counts suite siblings.** A product whose suite has more than one member is treated as multi-product, so its change keys are qualified.
+
+See [v1.29.0 release notes](https://github.com/defprod1/defprod-skills/releases/tag/v1.29.0) for the full body.
+
 ## [1.28.0] — 2026-11-18
 
 ### Added
@@ -445,6 +457,7 @@ Initial public release.
 [1.22.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.22.0
 [1.23.1]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.1
 [1.23.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.0
+[1.29.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.29.0
 [1.28.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.28.0
 [1.27.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.27.0
 [1.26.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.26.0
