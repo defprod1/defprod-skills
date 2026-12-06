@@ -17,6 +17,8 @@ allowed-tools:
   - mcp__defprod__getRepo
   - mcp__defprod__patchRepo
   - mcp__defprod__getBriefForProduct
+  - mcp__defprod__getSuite
+  - mcp__defprod__setProductSuite
   - mcp__defprod__patchBrief
   - mcp__defprod__listAreas
   - mcp__defprod__getArea
@@ -105,6 +107,7 @@ Before doing anything, check what already exists:
    Use the primary package path for this product from the onboarding document's product details. This handles the case where products were created before the Repo entity existed.
 
    **In template mode, when this step has just linked the template to a repo, run step 1a-bis now**, before resuming at the phase below. This is the path a definition-only template takes to gain its starter repo, and the template's earlier phases are already done, so 1a-bis would otherwise never run.
+5. **Place an existing product in its suite**: if the product already exists, run step 1a-suite for it. That covers a product created before `/defprod-onboard-repo` proposed its suite.
 
 Based on what exists, skip to the earliest incomplete phase:
 
@@ -140,6 +143,8 @@ The backend atomically links the created product to the repo's `products` array 
 
 If no Repo ID is available (skill running outside the guide flow), call `createProduct` with just `name` and `teamId`. The product's `onboardingStatus` defaults to `idle`.
 
+Once the product exists, run step 1a-suite.
+
 **In template mode**, create it as a template:
 - also pass `isTemplate: true`;
 - name it `<Name> Template`, the convention the app uses when it makes a template from a product, unless the name already ends in "Template" (case-insensitive). Do not double the suffix.
@@ -166,6 +171,17 @@ Skip this step outside template mode, and when no Repo ID is available.
 
 **Never run the command yourself.** It creates a new codebase and belongs to the realize flow. DefProd only stores it.
 
+#### 1a-suite. Place the product in its suite
+
+Skip this in template mode: suites group products, not templates.
+
+The onboarding document's product details give each product a `Suite` line: a suite slug, or `standalone`. `/defprod-onboard-repo` proposed the suite and the user confirmed it.
+
+- If the line names a slug and the product has no `suiteId`, resolve the suite with `getSuite { teamId, slug }`. Then call `setProductSuite { productId, suiteId }`.
+- If the suite does not resolve, tell the user and carry on with the product standalone. Never create a suite here: suites are proposed and created by `/defprod-onboard-repo`, where the user sees every product in them at once.
+- If the product already belongs to a suite, leave it there, even when the document names another one. Someone has already decided its suite, and the document may be out of date. Mention the difference to the user.
+- With `standalone`, no `Suite` line, or no onboarding document, do nothing.
+
 #### 1b. Research the codebase
 
 Read the onboarding document to find the package paths for this product. Then research those packages:
@@ -181,6 +197,8 @@ Use `.defprod/defprod.json` paths if available to focus research on the right di
 
 **Respect partial mappings.** If the onboarding document gives include/exclude paths for this product (its slice of a shared package), research only code within the include paths and skip the excludes — do not describe another product's slice of the same package.
 
+**Read the suite, if the product is in one.** Use `getSuite { suiteId }` to read the suite's description and its members. For each other member with a populated brief (`getBriefForProduct`), read the brief's description, users and out-of-scope sections. This shows what the suite is for, which personas are shared, and which capabilities a sibling already covers. That context shapes this product's brief. It does not belong in it (see 1c).
+
 **Follow into shared libraries for context only.** Consult the onboarding document's "Libraries" table to see which shared libs this product uses; read their types/interfaces/exports to understand data shapes — but do **not** create areas or stories for shared-library functionality. It informs understanding, not the definition.
 
 #### 1c. Populate the brief
@@ -188,7 +206,7 @@ Use `.defprod/defprod.json` paths if available to focus research on the right di
 Call `patchBrief` from the DefProd MCP server to populate each section. To avoid large payloads, split into **three calls**:
 
 **Call 1 — Core identity:**
-- `description` — 2-3 sentences explaining what the product does and who it serves
+- `description` — 2-3 sentences explaining what the product does and who it serves. For a product in a suite, say what **this product** contributes to the suite. Do not re-describe the suite itself: its description lives on the suite and is read from there. Reuse a sibling's persona title when the person is the same, so that the suite's products describe one set of users.
 - `problem.summary` — the core problem this product solves
 - `problem.context` — background and market context
 - `problem.impact` — what happens if the problem isn't solved

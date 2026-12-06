@@ -11,6 +11,7 @@ allowed-tools:
   - AskUserQuestion
   - mcp__defprod__listProducts
   - mcp__defprod__getProduct
+  - mcp__defprod__getSuite
   - mcp__defprod__getRepo
   - mcp__defprod__listTeamChanges
   - mcp__defprod__getEffectiveChangePipeline
@@ -511,28 +512,44 @@ ambiguous. The repository's unattended policy has already been read by then
 run reads it here) — and it is re-read at each decision it governs, never cached
 for the run.
 
-### Change-key qualification (single- vs multi-product repos)
+### Change-key qualification (single- vs multi-product)
 
 This resolution ladder settles more than which product owns the change — it
-also settles this repo's **cardinality**, which gates every *prose* rendering
-of a change key from here on:
+also settles the change's **cardinality**, which gates every *prose* rendering
+of a change key from here on. Two things make a bare `CHG-NN` ambiguous: other
+products in the same repository, and other products in the same **suite** (a
+team-level group of products that work together, whichever repositories their
+code lives in — a suite's products are read side by side, so their keys must
+tell them apart).
 
-- **Single-product repo** — the config fast path (rung 1) pinned one
-  `productId` outright, or the repo-linkage lookup (rung 2) returned exactly
-  one candidate before any narrowing was needed.
-- **Multi-product repo** — the repo-linkage lookup (rung 2) returned **more
-  than one** candidate, and rungs 3–5 narrowed to the one in scope for this
-  change.
+- **Multi-product** — either holds:
+  - the repo-linkage lookup (rung 2) returned **more than one** candidate, and
+    rungs 3–5 narrowed to the one in scope for this change; **or**
+  - the resolved product belongs to a suite (`getProduct` → `suiteId`) with
+    **more than one member**. Count with `getSuite { suiteId }`: its visible
+    members plus `hiddenMemberCount`, since a member the credential cannot see
+    is still a sibling.
+- **Single-product** — neither holds: the config fast path (rung 1) pinned one
+  `productId` outright, or rung 2 returned exactly one candidate before any
+  narrowing was needed, **and** the product is standalone or alone in its
+  suite.
 
-**The rule:** in a multi-product repo, every *prose* rendering of a change key
+Check the suite whichever rung resolved the product, including the rung-1 fast
+path. Where the server predates suites (no `suiteId` on the product, or
+`getSuite` refused), treat the product as standalone and let the repository
+rule decide alone.
+
+**The rule:** in the multi-product case, every *prose* rendering of a change key
 that this pipeline authors — commit subject/body, PR title/body,
 `defprod-change-tracker` link/close write-backs, and any change-key mention
 inside the change record's own narrative content (the `intent` composed below,
 or the `design` field a stage skill records) — renders qualified,
-`<product-slug>/CHG-NN`. In a single-product repo, all of those render **bare**,
+`<product-slug>/CHG-NN`. In the single-product case, all of those render **bare**,
 `CHG-NN`, full stop. Echo which case applies once, alongside the product
 resolution (e.g. "3 products share this repo — change-key mentions qualify as
-`defprod/CHG-NN`" or "single product repo — change-key mentions stay bare"),
+`defprod/CHG-NN`", "`acme-api` is one of 4 products in suite `acme` —
+change-key mentions qualify as `acme-api/CHG-NN`", or "single product —
+change-key mentions stay bare"),
 then proceed without asking.
 
 **This does not govern the commit trailer or the branch name** — both stay

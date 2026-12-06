@@ -1,6 +1,6 @@
 ---
 name: defprod-onboard-repo
-description: Discovers apps and libraries in a repository (monorepo or single-app), proposes a product-to-package mapping, and writes an onboarding document. Use when onboarding any repository into DefProd.
+description: Discovers apps and libraries in a repository (monorepo or single-app), proposes a product-to-package mapping and the suites those products belong to, and writes an onboarding document. Use when onboarding any repository into DefProd.
 allowed-tools:                              # Used by Claude Code for tool permissions — other agents ignore this field
   - Read
   - Glob
@@ -13,6 +13,10 @@ allowed-tools:                              # Used by Claude Code for tool permi
   - mcp__defprod__listProducts
   - mcp__defprod__listRepos
   - mcp__defprod__patchRepo
+  - mcp__defprod__listSuites
+  - mcp__defprod__getSuite
+  - mcp__defprod__createSuite
+  - mcp__defprod__setProductSuite
 ---
 
 > **Local extensions.** If a file named `SKILL.local.md` exists in this skill's
@@ -22,7 +26,7 @@ allowed-tools:                              # Used by Claude Code for tool permi
 
 # Onboard Repo
 
-Scans a repository to discover applications and libraries, proposes which applications should become DefProd products, and writes a confirmed onboarding document that drives per-product definition. Works for both multi-product monorepos and single-app repositories.
+Scans a repository to discover applications and libraries, proposes which applications should become DefProd products and which suites they belong to, and writes a confirmed onboarding document that drives per-product definition. Works for both multi-product monorepos and single-app repositories.
 
 ## When to use
 
@@ -31,7 +35,11 @@ Scans a repository to discover applications and libraries, proposes which applic
 
 ## Inputs
 
-Run this skill from the **root of the repository**. No other inputs required — the skill discovers everything from the workspace configuration and codebase.
+Run this skill from the **root of the repository**. The skill discovers everything else from the workspace configuration and codebase.
+
+| Argument | Purpose |
+|---|---|
+| `--suite <slug>` | Optional. The suite this repository's products join by default. DefProd's Connect a Repository guide adds it when the guide is opened from a suite's page. It sets the default for Phase 2d only: the user can still change it. |
 
 ## Config
 
@@ -126,7 +134,7 @@ After discovering all packages, update the repository entity in DefProd so the g
        }
      ]
      ```
-   - **Record the repo ID** — store the matched repo's `_id` for use in Phase 4 (writing the onboarding document) and later by `/defprod-onboard-product`.
+   - **Record the repo ID** — store the matched repo's `_id` for use in Phase 4 (writing the onboarding document) and later by `/defprod-onboard-product`. Also record its `teamId`: Phase 2d needs it to look up and create suites.
 
 If no matching repo is found, skip this step — the user may not have created the repo entity yet (e.g. running the skill outside the guide flow). The skill continues to work without a repo entity.
 
@@ -242,6 +250,30 @@ Each entry in `products` must include `name` (the human-readable product name), 
 
 If no matching repo was found in Phase 1e, skip this step.
 
+#### 2d. Propose suites
+
+Run this after 2c, whether or not 2c found a repo to sync.
+
+A **suite** is a team-level group of products that are designed to work together, whichever repositories their code lives in. A product belongs to one suite or to none; one with no suite is a *standalone* product. The suite is how a product manager groups products. The repository is only where code lives, so do not make the repository the grouping by default.
+
+1. **Find the team.** Use the `teamId` recorded in 1e. Without a matched repo, take it from `listProducts` when every product returned belongs to one team. If you still cannot tell, skip steps 2–5 and write the proposed suites into the onboarding document as *not created* (Phase 4), saying so in the summary.
+2. **Read the team's existing suites** with `listSuites`. When an existing suite fits (its name or description covers these products), propose joining it instead of creating a duplicate. When `--suite <slug>` was given, resolve it with `getSuite { teamId, slug }` and make it the default for every product. If it does not resolve, say so and continue without a default.
+3. **Propose the grouping.**
+   - **Two or more products:** group them into **product lines**, each a set of products that serve one purpose or audience and are designed to work together. Propose **one suite per product line** that has two or more products. A monorepo holding two unrelated product lines gives **two** suites, not one umbrella suite named after the repository. A product that fits no line stays standalone. When `--suite` resolved, start from every product in that suite, since the person chose it when they connected this repository, and propose a different suite only for a product that plainly belongs to another product line. For each new suite, propose a name and **draft a 2–3 sentence description**: what the suite is for, who uses it, and how its products fit together.
+   - **One product:** ask whether it belongs to one of the team's existing suites, with `--suite`'s suite as the default when given. If the team has no suites and no `--suite` was given, leave it standalone without asking.
+4. **Present for confirmation**, as a table of suite, description and products (with standalone products listed last), then ask:
+
+   > **Please review the proposed suites.** You can:
+   > - **Confirm** — proceed as-is
+   > - **Regroup** — move a product to another suite, or make it standalone
+   > - **Rename / redescribe** — change a suite's name or description
+   > - **Skip** — leave every product standalone
+
+5. **Apply what was confirmed.**
+   - `createSuite { teamId, name, description }` for each new suite. Creating a suite is not creating a product, so this skill's rule against creating products still holds. Record the returned `slug`.
+   - For each product that **already exists** in DefProd (match by name against `listProducts`, as 2c does), call `setProductSuite { productId, suiteId }` now.
+   - Products that do not exist yet are placed in their suite by `/defprod-onboard-product` when it creates them. It reads the suite from the onboarding document, so record every product's suite there (Phase 4).
+
 ---
 
 ### Phase 3 — Capture detailed mappings
@@ -294,17 +326,24 @@ Write the confirmed onboarding document to `docs/defprod-onboarding.md` in the r
 |---|---|---|
 | ... | ... | ... |
 
+## Suites
+
+| Suite | Slug | Description | Products |
+|---|---|---|---|
+| ... | ... | 2–3 sentences | ... |
+
 ## Products Overview
 
-| Product | Mapping | Package(s) |
-|---|---|---|
-| ... | single / partial / multiple | ... |
+| Product | Suite | Mapping | Package(s) |
+|---|---|---|---|
+| ... | <slug> / standalone | single / partial / multiple | ... |
 
 ## Product Details
 
 ### <Product Name>
 
 - **Mapping**: single | partial | multiple
+- **Suite**: `<suite-slug>` | standalone
 - **Packages**: `<path>` [, `<path>`, ...]
 - **Description**: <1-2 sentence summary>
 - **Include paths**: <glob patterns, or "whole package">
@@ -322,6 +361,7 @@ Write the confirmed onboarding document to `docs/defprod-onboarding.md` in the r
 - **Include/exclude paths** must be explicit for partial mappings. Use glob syntax.
 - **Libraries table** must list all libraries with their "used by" information — `/defprod-onboard-product` uses this to know which shared libraries to follow into for context. For single-app repos with no libraries, the Libraries table may be omitted or left empty.
 - **Notes** — preserve any context the user provided during the review. If the user didn't provide notes, leave this field as "None".
+- **Suites** — list every suite confirmed in Phase 2d, with the slug `createSuite` or `listSuites` returned. Mark a suite that could not be created as *not created*. Omit the section when every product is standalone, and give each product's `Suite` line either way: `/defprod-onboard-product` uses it to place the product in its suite.
 - **Repo ID** — if a matching repo entity was found in Phase 1e, include its `_id` in the `Repo ID` field. If no repo entity was found, set this to `none`. `/defprod-onboard-product` uses this to link created products back to the repo.
 
 ---
@@ -331,7 +371,7 @@ Write the confirmed onboarding document to `docs/defprod-onboarding.md` in the r
 After writing the document, present:
 
 1. Confirmation that `docs/defprod-onboarding.md` was written.
-2. A summary: total apps, total libraries, total products.
+2. A summary: total apps, total libraries, total products, and the suites they were placed in (new or existing), with standalone products named.
 3. Next steps:
 
 > **Next steps**: For each product, run `/defprod-onboard-product <product-name>` to create the full DefProd product definition. Start with the smallest or simplest product to validate the process.
@@ -349,7 +389,8 @@ For a **single-product repo**, simplify:
 
 ## Rules
 
-- **Never create DefProd products** in this skill — product creation happens in `/defprod-onboard-product`. This skill only discovers and documents the mapping.
+- **Never create DefProd products** in this skill — product creation happens in `/defprod-onboard-product`. This skill only discovers and documents the mapping. It may create **suites**, and only ones the user confirmed in Phase 2d.
+- **One suite per product line, never one per repository.** A repository is where code lives, not how products are grouped. Two product lines in one monorepo are two suites, and one product line spread over several repositories is one suite.
 - **Always get user confirmation** before writing the onboarding document. Never write based on unconfirmed proposals.
 - **Be conservative with classification** — if uncertain whether something is an app or library, classify as `uncertain` and let the user decide.
 - **Respect existing onboarding documents** — if `docs/defprod-onboarding.md` already exists, read it first and ask the user whether to replace or update it.

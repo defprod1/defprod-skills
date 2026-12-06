@@ -134,6 +134,7 @@ const KNOWN_MCP_TOOLS = [
   'startChangeStage', 'finishChangeStage', 'cancelChangeStage', 'cancelChange', 'reopenChange',
   'assessChangeRisk', 'recordChangeDefect', 'confirmChangePipeline', 'getEffectiveChangePipeline',
   'createChangeGroup', 'getChangeGroup', 'listChangeGroups', 'setChangeGroupMembership',
+  'createSuite', 'getSuite', 'listSuites', 'setProductSuite',
   'moveArchitectureElement',
   'patchArchitectureElement', 'patchArea', 'patchBrief', 'patchProduct', 'patchRepo', 'patchUserStory',
 ];
