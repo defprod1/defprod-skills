@@ -135,6 +135,7 @@ const KNOWN_MCP_TOOLS = [
   'assessChangeRisk', 'recordChangeDefect', 'confirmChangePipeline', 'getEffectiveChangePipeline',
   'createChangeGroup', 'getChangeGroup', 'listChangeGroups', 'setChangeGroupMembership',
   'createSuite', 'getSuite', 'listSuites', 'setProductSuite',
+  'copyTemplateAsProduct', 'linkProductToRepo',
   'moveArchitectureElement',
   'patchArchitectureElement', 'patchArea', 'patchBrief', 'patchProduct', 'patchRepo', 'patchUserStory',
 ];
