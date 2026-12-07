@@ -50,7 +50,7 @@ The word "repo" is overloaded. This skill concerns the **actual Git repository**
 ### 1. Resolve the template and its starter binding
 
 1. Resolve the template product and confirm `isTemplate === true`.
-2. Read the template's `repoId`. If set, `getRepo(repoId)` and read its `bootstrapCommand`.
+2. Read the template's `repoId`. If set, `getRepo(repoId)` and read its `bootstrapCommand` and `bootstrapParameters` (the parameters the template author declared; may be absent).
 3. Branch:
    - **Has `repoId` and `bootstrapCommand`** → full scaffold path (steps 2–5).
    - **No binding** → degrade gracefully: do the definition copy only (step 2), tell the user there is no starter repo to scaffold, and stop.
@@ -64,12 +64,23 @@ Capture the **new product ID** and its **team ID** (`getProduct`).
 ### 3. Scaffold the codebase from the starter repo
 
 1. Determine the app name (input or derived) and parent directory (input or `..`).
-2. Resolve the `bootstrapCommand` template string: replace `{{appName}}` with the kebab-case app name and `{{parentDir}}` with the chosen parent directory. Example:
+2. **Ask for the declared parameters**, if the repo has any `bootstrapParameters`. Ask about each one in order, using its `label` (or `name`) and `description`:
+   - a `value` with `choices` — offer the choices; with none, take free text;
+   - a `flag` — ask yes or no;
+   - offer the `default` as the suggested answer;
+   - a `required` value must be answered: do not build the command until it is.
+   Accept answers given up front (for example, "domain acme.io, with payments") instead of asking again.
+3. **Build the command.** This is the same rule the DefProd app uses, so the same answers must give the same command:
+   1. **Sections.** `{{#name}}…{{/name}}` keeps its text only when `name` is set: a value that is not empty, or a flag answered yes. Otherwise remove the whole section, including any sections nested inside it.
+   2. **Whitespace.** In what is left of the template (before any values go in), collapse each run of spaces or tabs to one space, drop spaces around line breaks, and trim the ends. This is what keeps a left-out option from leaving a dangling flag or a doubled space.
+   3. **Values.** Replace each `{{name}}` with its answer, trimmed: `{{appName}}` with the app name, `{{parentDir}}` with the parent directory, and a declared value with the user's answer. An empty answer inserts nothing. Quote any value containing a character outside `A-Z a-z 0-9 . _ / @ : = , + -` in single quotes, writing an embedded `'` as `'\''`. Never re-space a value.
+
+   Example: the command `npx tsx scripts/generate-app.ts {{parentDir}} {{appName}} --domain {{domain}} {{#payments}}--payments{{/payments}} {{#mobile}}--mobile {{#bundleId}}--bundle-id {{bundleId}}{{/bundleId}}{{/mobile}}`, answered with domain `acme.io` and payments yes, builds:
    ```
-   npx tsx scripts/generate-app.ts .. acme-crm
+   npx tsx scripts/generate-app.ts .. acme-crm --domain acme.io --payments
    ```
-3. **Show the resolved command to the user and get explicit confirmation before running it.** `bootstrapCommand` is an author-supplied shell string — never run an unexpected or untrusted command.
-4. Run the command from the **root of the starter repo** (clone it first from `repo.url` if it is not already on disk). Confirm the new app directory was created.
+4. **Show the resolved command to the user and get explicit confirmation before running it.** `bootstrapCommand` is an author-supplied shell string — never run an unexpected or untrusted command.
+5. Run the command from the **root of the starter repo** (clone it first from `repo.url` if it is not already on disk). Confirm the new app directory was created.
 
 ### 4. Onboard and link the new repo
 
