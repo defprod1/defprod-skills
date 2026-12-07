@@ -4,6 +4,14 @@ All notable changes to `@defprod/skills` are documented here. The format roughly
 
 The **source of truth for release notes is the [GitHub Releases](https://github.com/defprod1/defprod-skills/releases) page** for this repository. Each entry below mirrors a GitHub Release; click the version heading to read the full body, including any breaking-change upgrade guidance.
 
+## [1.31.0] — 2026-12-08
+
+### Changed
+
+- **`defprod-realize-product-from-template` creates the product over MCP and registers its repo.** The definition is copied with `copyTemplateAsProduct`, with the name, slug and team you choose. The skill then creates the new repo's record, links the product to it, offers a suite only when the repo will hold several products, writes `.defprod/defprod.json`, and hands off to the new repo to connect and onboard. It stops early when the session's connection cannot see the template's team.
+
+See [v1.31.0 release notes](https://github.com/defprod1/defprod-skills/releases/tag/v1.31.0) for the full body.
+
 ## [1.30.0] — 2026-12-08
 
 ### Changed
@@ -465,6 +473,7 @@ Initial public release.
 [1.22.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.22.0
 [1.23.1]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.1
 [1.23.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.0
+[1.31.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.31.0
 [1.30.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.30.0
 [1.29.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.29.0
 [1.28.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.28.0
