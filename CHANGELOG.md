@@ -4,6 +4,14 @@ All notable changes to `@defprod/skills` are documented here. The format roughly
 
 The **source of truth for release notes is the [GitHub Releases](https://github.com/defprod1/defprod-skills/releases) page** for this repository. Each entry below mirrors a GitHub Release; click the version heading to read the full body, including any breaking-change upgrade guidance.
 
+## [1.30.0] — 2026-12-08
+
+### Changed
+
+- **`defprod-realize-product-from-template` asks for the starter repo's bootstrap parameters.** A template's starter repo can declare parameters beyond `{{appName}}` and `{{parentDir}}`: values or flags, required or optional, with a description, choices and a default. Step 3 asks for each one, then builds the command. Sections (`{{#name}}…{{/name}}`) are kept only when that parameter is set, the whitespace is normalised, and values are shell-quoted. An option you don't choose leaves nothing behind in the command. A repo that declares no parameters behaves exactly as before.
+
+See [v1.30.0 release notes](https://github.com/defprod1/defprod-skills/releases/tag/v1.30.0) for the full body.
+
 ## [1.29.0] — 2026-12-06
 
 ### Added
@@ -457,6 +465,7 @@ Initial public release.
 [1.22.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.22.0
 [1.23.1]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.1
 [1.23.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.0
+[1.30.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.30.0
 [1.29.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.29.0
 [1.28.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.28.0
 [1.27.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.27.0
