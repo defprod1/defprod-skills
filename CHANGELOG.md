@@ -4,6 +4,18 @@ All notable changes to `@defprod/skills` are documented here. The format roughly
 
 The **source of truth for release notes is the [GitHub Releases](https://github.com/defprod1/defprod-skills/releases) page** for this repository. Each entry below mirrors a GitHub Release; click the version heading to read the full body, including any breaking-change upgrade guidance.
 
+## [1.32.0] — 2026-12-21
+
+### Changed
+
+- **`defprod-realize-product-from-template` shapes the copy with your starter options.** It confirms the name, slug and team, asks the starter repo's options before copying, and passes them to the copy, so areas and stories for features you left out are not copied. It then reports what was actually left out. The parent directory is resolved to an absolute path before the command is built.
+- **The realized product is linked to every generated application package**, not just the front end, so the new repo's own connection never needs to change the mapping.
+- **Verification runs the new repo's own full check** and passes on the generator's next steps; anything that could not run is reported, never worked around.
+- **A safer hand-off.** Create a "One repository" connection on the Connect page, remove any existing `defprod` entry, add the connection's own address, and check that `whoAmI` shows repository scope before onboarding. Reusing the general address silently reused a team-wide sign-in.
+- **`defprod-onboard-repo` never unlinks a product** to change its packages, and points a product that already has a definition to `/defprod-analyze-discrepancies` instead of `/defprod-onboard-product`.
+
+See [v1.32.0 release notes](https://github.com/defprod1/defprod-skills/releases/tag/v1.32.0) for the full body.
+
 ## [1.31.0] — 2026-12-08
 
 ### Changed
@@ -473,6 +485,7 @@ Initial public release.
 [1.22.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.22.0
 [1.23.1]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.1
 [1.23.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.23.0
+[1.32.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.32.0
 [1.31.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.31.0
 [1.30.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.30.0
 [1.29.0]: https://github.com/defprod1/defprod-skills/releases/tag/v1.29.0
