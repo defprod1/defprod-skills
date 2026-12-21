@@ -12,6 +12,8 @@ allowed-tools:                              # Used by Claude Code for tool permi
   - mcp__defprod__whoAmI
   - mcp__defprod__listProducts
   - mcp__defprod__getProduct
+  - mcp__defprod__listAreas
+  - mcp__defprod__listUserStories
   - mcp__defprod__copyTemplateAsProduct
   - mcp__defprod__getRepo
   - mcp__defprod__listRepos
@@ -74,14 +76,17 @@ Run this skill from a session whose DefProd connection **reaches the template's 
 
 ### 2. Copy the definition
 
-Call `copyTemplateAsProduct { productId: <template id>, name, slug, teamId }`. It copies the full definition (brief, areas, stories, architecture) into a new product with `isTemplate: false` and stamps `createdFromTemplateId` automatically. Confirm the name, slug and team with the user first: the slug cannot be changed afterwards. If the slug is refused as taken, ask for another — never let a number be appended silently. (An older server may not accept `slug`; omit it there and report the slug it derived.)
+1. **Confirm the name, slug and team with the user first**: the slug cannot be changed afterwards.
+2. **Ask for the declared parameters** (step 3.2 says how), because the answers also shape the copy.
+3. Call `copyTemplateAsProduct { productId: <template id>, name, slug, teamId, starterOptions }`, with `starterOptions` holding every answer keyed by parameter name (text for a value, `true`/`false` for a flag; leave out the built-ins `appName` and `parentDir`). The copy takes the definition (brief, areas, stories, architecture) into a new product with `isTemplate: false` and stamps `createdFromTemplateId` automatically. Areas and stories the template marks with a starter option that does not hold are left out. If the slug is refused as taken, ask for another — never let a number be appended silently. (An older server may not accept `slug`; omit it there and report the slug it derived. An older server may refuse `starterOptions`; omit it there and say the whole definition was copied.)
+4. **Report what was actually left out, never what might have been.** Compare the new product's area and story counts with the template's (`listAreas`, `listUserStories`). If they match, say the whole definition was copied: the template has no starter-option marks that your answers excluded.
 
 Capture the **new product ID** and its **team ID** (`getProduct`). Everything below happens on that team, not the template's.
 
 ### 3. Scaffold the codebase from the starter repo
 
-1. Determine the app name (input or derived) and parent directory (input or `..`).
-2. **Ask for the declared parameters**, if the repo has any `bootstrapParameters`. Ask about each one in order, using its `label` (or `name`) and `description`:
+1. Determine the app name (input or derived) and parent directory (input or `..`). **Resolve the parent directory to an absolute path first**: expand a leading `~` to the home directory and resolve a relative path against this session's working directory. The command runs from the starter repo's root (step 5), so a relative path would point somewhere else, and the quoting rule below quotes `~`, which stops the shell expanding it.
+2. **The declared parameters** are asked in step 2, before the copy; reuse those answers here and do not ask again. This is how to ask them: if the repo has any `bootstrapParameters`, ask about each one in order, using its `label` (or `name`) and `description`:
    - a `value` with `choices` — offer the choices; with none, take free text;
    - a `flag` — ask yes or no;
    - offer the `default` as the suggested answer;
@@ -105,11 +110,14 @@ Capture the **new product ID** and its **team ID** (`getProduct`). Everything be
 Do this from **this** session, before the new repo has any connection of its own, on the realized product's team (step 2) — never the template's.
 
 1. **Create the repo record**: `createRepo { teamId, name: <app name>, url, provider }`. Take `url` from `git remote get-url origin` in the new repo when it has a remote, and `provider` from its host (`github`, `gitlab`, `bitbucket`, otherwise `other`). With no remote yet, omit `url`; it can be added later.
-2. **Choose the product's package path**: the generated **front-end application** (for example `apps/acme-crm-front`). Ask when there is not exactly one obvious front-end app.
+2. **Choose the packages the product covers, and its package path.**
+   - **Packages**: the generated applications that carry the product's behaviour. For a web app with a back end and an MCP server that is all three (for example `apps/acme-crm-front`, `apps/acme-crm-back`, `apps/acme-crm-mcp`). Leave out static content apps (a marketing site, a docs site) and libraries. This is the mapping `/defprod-onboard-repo` will propose in the new repo, so get it right here: once the product is linked, the new repo's own connection cannot change it (it would have to unlink the product, and then it can no longer see it).
+   - **Package path**: the generated **front-end application** among them.
+   Show both and ask the person to confirm; ask outright when there is not exactly one obvious front end.
 3. **Record the product on the repo**: `patchRepo` with
    ```json
    [{ "op": "replace", "path": "/products", "value": [
-     { "name": "<product name>", "mappingType": "single", "packagePaths": ["<package path>"] }
+     { "name": "<product name>", "mappingType": "<single for one package, multiple for several>", "packagePaths": ["<front-end path>", "<other packages>"] }
    ] }]
    ```
 4. **Link them**: `linkProductToRepo { productId, repoId, repoPackagePath: <package path> }`. Re-read the product (`getProduct`) and confirm its `repoId` and `repoPackagePath` are set.
@@ -141,20 +149,25 @@ It holds identifiers only, never a key or token. Leave it uncommitted for the pe
 
 ### 7. Verify
 
-1. In the new repo, install dependencies if needed and run the project's build/typecheck command.
-2. Report: new product (name, slug, ID), new repo record (ID), link status, suite (or standalone), the new repo's location, and the build result.
+1. **Read what the generator printed.** Starters often end with their own next steps (install, dev config, how to start). Follow the ones that set up the new repo on this machine, and pass on any it says a person must do. Never run a step that needs `sudo` yourself: hand it over word for word.
+2. In the new repo, install dependencies if needed and run the **project's own full check**, not just a build: the command its `AGENTS.md`/`CLAUDE.md` or README names as the gate (for example a preflight or `verify-compilation` script), including any check that the apps boot. If the repo names none, run its build and typecheck and say that no boot check exists.
+3. If the check can't run (a port in use, a missing config file, a missing service), do not work around it silently: say which part did not run and why, and what the person needs to do.
+4. Report: new product (name, slug, ID), new repo record (ID), link status, suite (or standalone), the new repo's location, the definition copied (areas and stories kept and left out, from step 2), and the result of each part of the check. Say "the apps start" only if something actually started them.
 
 ### 8. Hand off to the new repo
 
-The rest happens **in the new repo**, with a connection of its own. Give the person these steps, filled in:
+The rest happens **in the new repo**, with a connection of its own, limited to that repository. Give the person these steps, filled in:
 
-1. Open a coding-agent session in the new repo's directory.
-2. Add the DefProd connection there, using the MCP address shown on DefProd's **Connect** page. For Claude Code:
+1. **Create the connection in DefProd first.** On the **Connect** page choose **New connection**: the team the new product is in, **One repository** → the new repo, and **Read & write**. It shows the connection's own address, `https://…/mcp/g/OAUTHCONN-…`.
+2. Open a coding-agent session in the new repo's directory and add that address there, **removing any existing `defprod` entry first**. For Claude Code:
    ```
-   claude mcp add --transport http -s local defprod <mcp url>
+   claude mcp remove defprod -s local
+   claude mcp add --transport http -s local defprod <the connection's own address>
    ```
-3. On first use the agent opens DefProd's consent page. Choose **One repository** and pick the new repo, then allow it. This is the only step a person has to take.
-4. Run `/defprod-onboard-repo`. **Keep the product's name** when it proposes products: onboarding matches existing products by name, and a renamed product would be proposed as a new one, leaving the realized product without its repo.
+   The remove may report there was nothing to remove; that is fine. Keep the name `defprod`: skills call its tools as `mcp__defprod__…`. **Never use the general address** (`…/mcp` with nothing after it) or another connection's address. An agent reuses a sign-in it already holds for an address, so the new repo silently gets that sign-in's reach, often a whole team: every product on the team is visible and no consent page appears.
+3. Start the session. The first use must open DefProd's sign-in for that address. If no sign-in or consent page appears, an existing sign-in was reused: stop and check step 2.
+4. **Check the reach before anything else**: ask the agent to call `whoAmI`. It must show **repository** scope, naming the new repo. If it shows a team, a product or another repository, stop and fix the connection before going on.
+5. Run `/defprod-onboard-repo`. It should propose the same product and packages as step 4; confirm them. **Do not let it unlink the product to change its packages**: from this connection it could not link it back. If the mapping must change, do that from a session that reaches the whole team. **Keep the product's name** when it proposes products: onboarding matches existing products by name, and a renamed product would be proposed as a new one, leaving the realized product without its repo.
 
 Then stop. Onboarding, and the per-product definition work that follows it, belong to that session.
 

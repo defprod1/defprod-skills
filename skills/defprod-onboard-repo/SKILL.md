@@ -250,6 +250,8 @@ Each entry in `products` must include `name` (the human-readable product name), 
 
 If no matching repo was found in Phase 1e, skip this step.
 
+**An entry that is already linked keeps its packages.** If the repo's `products[]` already holds an entry with a `productId` (for example one a realize-from-template run created) and the confirmed mapping gives that product different packages or a different `mappingType`, the server refuses the change: widening a linked entry counts as linking, and replacing it counts as unlinking. Keep that entry exactly as it is in the patch, and record the confirmed mapping in the onboarding document (Phase 4) with a note that DefProd still holds the old one. **Never call `unlinkProductFromRepo` to get round this.** From a connection limited to this repository the product is reachable only through that link: once it is unlinked this session can no longer see it or link it back. Tell the user the mapping has to be changed from a session that reaches the whole team.
+
 #### 2d. Propose suites
 
 Run this after 2c, whether or not 2c found a repo to sync.
@@ -374,7 +376,7 @@ After writing the document, present:
 2. A summary: total apps, total libraries, total products, and the suites they were placed in (new or existing), with standalone products named.
 3. Next steps:
 
-> **Next steps**: For each product, run `/defprod-onboard-product <product-name>` to create the full DefProd product definition. Start with the smallest or simplest product to validate the process.
+> **Next steps**: For each product that has no definition yet, run `/defprod-onboard-product <product-name>` to create the full DefProd product definition. Start with the smallest or simplest product to validate the process.
 >
 > Products to define:
 > 1. <Product Name>
@@ -383,12 +385,15 @@ After writing the document, present:
 
 For a **single-product repo**, simplify:
 
-> **Next step**: Run `/defprod-onboard-product <product-name>` to create the full DefProd product definition.
+> **Next step**: If the product has no definition yet, run `/defprod-onboard-product <product-name>` to create the full DefProd product definition.
+
+A product that already has a definition (it has areas, for example because it was created from a template) does not need `/defprod-onboard-product`. Say so, and suggest checking its definition against the code instead, area by area, with `/defprod-analyze-discrepancies`.
 
 ---
 
 ## Rules
 
+- **Never unlink a product from its repo** in this skill. A linked entry whose packages differ from the confirmed mapping is recorded in the onboarding document and handed to the user (Phase 2c).
 - **Never create DefProd products** in this skill — product creation happens in `/defprod-onboard-product`. This skill only discovers and documents the mapping. It may create **suites**, and only ones the user confirmed in Phase 2d.
 - **One suite per product line, never one per repository.** A repository is where code lives, not how products are grouped. Two product lines in one monorepo are two suites, and one product line spread over several repositories is one suite.
 - **Always get user confirmation** before writing the onboarding document. Never write based on unconfirmed proposals.
